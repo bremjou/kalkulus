@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Optimasi Kalkulus: Tangga Terpendek Melewati Pagar</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Newsreader (untuk simbol matematika bergaya buku teks) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@1,6..72,500;1,6..72,600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            math: ['Newsreader', 'Georgia', 'serif'],
+          },
+          colors: {
+            accent: {
+              DEFAULT: '#2563EB',
+              hover: '#1D4ED8',
+              soft: '#EFF6FF',
+              border: '#BFDBFE',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Styling minimal khusus untuk range slider agar terlihat rapi di semua browser */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 9999px;
+      background: #E5E7EB;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #2563EB;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      margin-top: -7px;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+      background: #1D4ED8;
+    }
+    input[type="range"]::-moz-range-track {
+      height: 4px;
+      border-radius: 9999px;
+      background: #E5E7EB;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #2563EB;
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    .math-var {
+      font-family: 'Newsreader', Georgia, serif;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body class="bg-[#FAF9F6] text-stone-900 font-sans antialiased min-h-screen flex items-center justify-center p-4 sm:p-6 md:p-8">
+
+  <!-- Kontainer Utama Terpusat -->
+  <main class="w-full max-w-4xl bg-white border border-stone-200/80 rounded-2xl shadow-sm overflow-hidden">
+
+    <!-- Header Ringkas -->
+    <header class="px-6 pt-6 pb-4 border-b border-stone-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-stone-900">
+          Optimasi Tangga Melewati Pagar
+        </h1>
+        <p class="text-xs sm:text-sm text-stone-500 mt-0.5">
+          Cari sudut <span class="math-var text-stone-700 text-base">θ</span> agar panjang tangga <span class="math-var text-stone-700 text-base">L</span> = <span class="math-var text-stone-700 text-base">L</span><sub>1</sub> + <span class="math-var text-stone-700 text-base">L</span><sub>2</sub> mencapai nilai minimum.
+        </p>
+      </div>
+      <!-- Lencana Status Optimal -->
+      <div id="optimalBadge"
+           class="inline-flex items-center gap-1.5 self-start sm:self-center px-3 py-1 rounded-full text-xs font-medium bg-accent-soft text-accent border border-accent-border opacity-0 scale-95 transition-all duration-300 pointer-events-none select-none">
+        <span class="w-1.5 h-1.5 rounded-full bg-accent"></span>
+        <span>Optimal!</span>
+      </div>
+    </header>
+
+    <!-- Area Konten: Diagram SVG + Panel Kontrol & Info -->
+    <div class="grid grid-cols-1 lg:grid-cols-12">
+
+      <!-- Kolom Kiri: Kanvas Diagram SVG -->
+      <section class="lg:col-span-7 p-4 sm:p-6 flex items-center justify-center bg-[#FDFCFB] border-b lg:border-b-0 lg:border-r border-stone-100">
+        <div class="w-full max-w-[600px]">
+          <svg id="diagram"
+               viewBox="0 0 600 400"
+               class="w-full h-auto block select-none"
+               role="img"
+               aria-label="Diagram interaktif tangga melewati pagar menuju dinding gedung">
+
+            <defs>
+              <!-- Pola arsiran tipis bergaya buku teks untuk badan gedung -->
+              <pattern id="buildingHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="8" stroke="#E7E5E4" stroke-width="1.2" />
+              </pattern>
+            </defs>
+
+            <!-- Badan Gedung (di sebelah kanan dinding) -->
+            <rect id="buildingRect" x="510" y="30" width="64" height="314" fill="url(#buildingHatch)" stroke="none" />
+            <!-- Garis Atap & Sisi Luar Gedung (tipis) -->
+            <line id="buildingTop" x1="510" y1="30" x2="574" y2="30" stroke="#A8A29E" stroke-width="1.2" />
+
+            <!-- Garis Bantu Putus-putus Horizontal (dari puncak pagar ke dinding gedung) -->
+            <line id="helperLine" x1="0" y1="0" x2="0" y2="0" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="5 5" />
+
+            <!-- Penanda Sudut Siku-siku (di kaki pagar & perpotongan garis bantu dengan dinding) -->
+            <path id="rightAngleFence" d="" fill="none" stroke="#A8A29E" stroke-width="1.1" />
+            <path id="rightAngleWall" d="" fill="none" stroke="#A8A29E" stroke-width="1.1" />
+
+            <!-- Busur Sudut Theta di Tanah -->
+            <path id="thetaArc" d="" fill="none" stroke="#2563EB" stroke-width="1.5" />
+
+            <!-- Garis Tanah (Horizontal) -->
+            <line id="groundLine" x1="28" y1="344" x2="574" y2="344" stroke="#292524" stroke-width="2" stroke-linecap="round" />
+
+            <!-- Dinding Gedung (Vertikal) -->
+            <line id="wallLine" x1="510" y1="30" x2="510" y2="344" stroke="#292524" stroke-width="2.2" stroke-linecap="round" />
+
+            <!-- Pagar (Vertikal) -->
+            <line id="fenceLine" x1="0" y1="0" x2="0" y2="0" stroke="#44403C" stroke-width="3.2" stroke-linecap="round" />
+
+            <!-- Garis Dimensi w (di bawah tanah) -->
+            <g id="wDimension" stroke="#A8A29E" stroke-width="1">
+              <line id="wDimLine" x1="0" y1="0" x2="0" y2="0" />
+              <line id="wTickLeft" x1="0" y1="0" x2="0" y2="0" />
+              <line id="wTickRight" x1="0" y1="0" x2="0" y2="0" />
+            </g>
+
+            <!-- Tangga (Garis Tebal Berwarna Aksen) -->
+            <line id="ladderLine" x1="0" y1="0" x2="0" y2="0" stroke="#2563EB" stroke-width="4" stroke-linecap="round" />
+
+            <!-- Titik Tumpu Penting (Kaki Tangga, Puncak Pagar, Titik Sentuh Dinding) -->
+            <circle id="dotGround" cx="0" cy="0" r="3.5" fill="#2563EB" />
+            <circle id="dotFenceTop" cx="0" cy="0" r="4" fill="#FFFFFF" stroke="#2563EB" stroke-width="2" />
+            <circle id="dotWall" cx="0" cy="0" r="3.5" fill="#2563EB" />
+
+            <!-- Label Matematis Otomatis -->
+            <text id="labelH" class="math-var" font-size="16" fill="#44403C" text-anchor="start" dominant-baseline="middle">h</text>
+            <text id="labelW" class="math-var" font-size="16" fill="#44403C" text-anchor="middle" dominant-baseline="hanging">w</text>
+            <text id="labelTheta" class="math-var" font-size="16" fill="#2563EB" text-anchor="start" dominant-baseline="middle">θ</text>
+            <text id="labelL1" class="math-var" font-size="16" fill="#2563EB" text-anchor="middle" dominant-baseline="middle">L<tspan font-size="11" dy="4" font-style="normal" font-family="Inter, sans-serif">1</tspan></text>
+            <text id="labelL2" class="math-var" font-size="16" fill="#2563EB" text-anchor="middle" dominant-baseline="middle">L<tspan font-size="11" dy="4" font-style="normal" font-family="Inter, sans-serif">2</tspan></text>
+            <text id="labelBuilding" font-family="Inter, sans-serif" font-size="11" fill="#78716C" text-anchor="middle" transform="rotate(-90 542 190)">Gedung</text>
+          </svg>
+        </div>
+      </section>
+
+      <!-- Kolom Kanan: Kontrol Interaktif & Ringkasan Nilai -->
+      <aside class="lg:col-span-5 p-6 flex flex-col justify-between gap-6">
+
+        <!-- Kontrol Slider -->
+        <div class="space-y-5">
+          <!-- Slider Tinggi Pagar (h) -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="sliderH" class="text-sm font-medium text-stone-700">
+                Tinggi pagar (<span class="math-var text-base">h</span>)
+              </label>
+              <span id="valH" class="text-sm font-semibold tabular-nums text-stone-900">8,0 kaki</span>
+            </div>
+            <input id="sliderH" type="range" min="1" max="20" step="0.5" value="8" class="w-full" />
+          </div>
+
+          <!-- Slider Jarak ke Gedung (w) -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="sliderW" class="text-sm font-medium text-stone-700">
+                Jarak ke gedung (<span class="math-var text-base">w</span>)
+              </label>
+              <span id="valW" class="text-sm font-semibold tabular-nums text-stone-900">5,0 kaki</span>
+            </div>
+            <input id="sliderW" type="range" min="1" max="20" step="0.5" value="5" class="w-full" />
+          </div>
+
+          <!-- Slider Sudut Tangga (theta) -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="sliderTheta" class="text-sm font-medium text-stone-700">
+                Sudut tangga (<span class="math-var text-base">θ</span>)
+              </label>
+              <span id="valTheta" class="text-sm font-semibold tabular-nums text-accent">35,0°</span>
+            </div>
+            <input id="sliderTheta" type="range" min="12" max="78" step="0.1" value="35" class="w-full" />
+          </div>
+
+          <!-- Tombol Cari Optimal -->
+          <button id="btnOptimal"
+                  type="button"
+                  class="w-full py-2.5 px-4 rounded-xl text-sm font-medium bg-accent text-white hover:bg-accent-hover active:scale-[0.99] transition-all duration-150 shadow-xs cursor-pointer">
+            Cari Tangga Terpendek (Optimal)
+          </button>
+        </div>
+
+        <!-- Panel Info Ringkas -->
+        <div class="pt-5 border-t border-stone-100 space-y-3">
+          <!-- Panjang Tangga Saat Ini -->
+          <div id="currentLengthCard" class="p-3.5 rounded-xl bg-stone-50 border border-stone-200/70 transition-colors duration-300">
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="text-xs font-medium text-stone-500">
+                Panjang saat ini (<span class="math-var text-sm text-stone-700">L</span> = <span class="math-var text-sm text-stone-700">L</span><sub>1</sub> + <span class="math-var text-sm text-stone-700">L</span><sub>2</sub>)
+              </span>
+              <span id="outL" class="text-lg font-semibold tabular-nums text-stone-900">20,05 kaki</span>
+            </div>
+            <div class="mt-1 flex items-center justify-between text-xs text-stone-500 tabular-nums">
+              <span><span class="math-var text-sm">L</span><sub>1</sub> = <span id="outL1">13,95</span> kaki</span>
+              <span><span class="math-var text-sm">L</span><sub>2</sub> = <span id="outL2">6,10</span> kaki</span>
+            </div>
+          </div>
+
+          <!-- Panjang Minimum Teoritis -->
+          <div class="p-3.5 rounded-xl bg-white border border-stone-200/70">
+            <div class="flex items-baseline justify-between gap-2">
+              <span class="text-xs font-medium text-stone-500">
+                Minimum teoritis (<span class="math-var text-sm text-stone-700">L</span><sub>min</sub>)
+              </span>
+              <span id="outLMin" class="text-base font-semibold tabular-nums text-stone-800">18,24 kaki</span>
+            </div>
+            <div class="mt-1.5 flex flex-wrap items-center justify-between gap-1 text-[11px] text-stone-400">
+              <span>(<span class="math-var text-xs text-stone-500">h</span><sup>2/3</sup> + <span class="math-var text-xs text-stone-500">w</span><sup>2/3</sup>)<sup>3/2</sup></span>
+              <span class="tabular-nums">Sudut optimal: <strong id="outThetaOpt" class="font-medium text-stone-600">49,5°</strong></span>
+            </div>
+          </div>
+        </div>
+
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * Ilustrasi Interaktif Optimasi Tangga Melewati Pagar
+     * Menghitung geometri, menyesuaikan skala SVG secara otomatis,
+     * dan memperbarui label matematis secara real-time.
+     */
+    (function () {
+      // Referensi elemen kontrol & output
+      const sliderH = document.getElementById('sliderH');
+      const sliderW = document.getElementById('sliderW');
+      const sliderTheta = document.getElementById('sliderTheta');
+      const btnOptimal = document.getElementById('btnOptimal');
+
+      const valH = document.getElementById('valH');
+      const valW = document.getElementById('valW');
+      const valTheta = document.getElementById('valTheta');
+      const outL = document.getElementById('outL');
+      const outL1 = document.getElementById('outL1');
+      const outL2 = document.getElementById('outL2');
+      const outLMin = document.getElementById('outLMin');
+      const outThetaOpt = document.getElementById('outThetaOpt');
+      const optimalBadge = document.getElementById('optimalBadge');
+      const currentLengthCard = document.getElementById('currentLengthCard');
+
+      // Referensi elemen SVG
+      const els = {
+        buildingRect: document.getElementById('buildingRect'),
+        buildingTop: document.getElementById('buildingTop'),
+        helperLine: document.getElementById('helperLine'),
+        rightAngleFence: document.getElementById('rightAngleFence'),
+        rightAngleWall: document.getElementById('rightAngleWall'),
+        thetaArc: document.getElementById('thetaArc'),
+        groundLine: document.getElementById('groundLine'),
+        wallLine: document.getElementById('wallLine'),
+        fenceLine: document.getElementById('fenceLine'),
+        wDimLine: document.getElementById('wDimLine'),
+        wTickLeft: document.getElementById('wTickLeft'),
+        wTickRight: document.getElementById('wTickRight'),
+        ladderLine: document.getElementById('ladderLine'),
+        dotGround: document.getElementById('dotGround'),
+        dotFenceTop: document.getElementById('dotFenceTop'),
+        dotWall: document.getElementById('dotWall'),
+        labelH: document.getElementById('labelH'),
+        labelW: document.getElementById('labelW'),
+        labelTheta: document.getElementById('labelTheta'),
+        labelL1: document.getElementById('labelL1'),
+        labelL2: document.getElementById('labelL2'),
+      };
+
+      // Konstanta tata letak dalam koordinat viewBox SVG (600 x 400)
+      const SVG_W = 600;
+      const SVG_H = 400;
+      const WALL_X = 510;
+      const GROUND_Y = 344;
+      const PAD_LEFT = 54;
+      const PAD_TOP = 42;
+      const AVAIL_W = WALL_X - PAD_LEFT;
+      const AVAIL_H = GROUND_Y - PAD_TOP;
+
+      // State animasi sudut optimal
+      let animFrameId = null;
+
+      // Format angka dengan koma desimal (gaya Indonesia)
+      function fmt(num, digits = 2) {
+        return num.toFixed(digits).replace('.', ',');
+      }
+
+      // Hitung sudut optimal (derajat) dan panjang minimum teoritis
+      function getOptimal(h, w) {
+        const thetaOptRad = Math.atan(Math.cbrt(h / w));
+        const thetaOptDeg = (thetaOptRad * 180) / Math.PI;
+        const lMin = Math.pow(Math.pow(h, 2 / 3) + Math.pow(w, 2 / 3), 1.5);
+        return { thetaOptRad, thetaOptDeg, lMin };
+      }
+
+      // Perbarui diagram SVG dan seluruh panel angka
+      function render() {
+        const h = parseFloat(sliderH.value);
+        const w = parseFloat(sliderW.value);
+        const thetaDeg = parseFloat(sliderTheta.value);
+        const thetaRad = (thetaDeg * Math.PI) / 180;
+
+        // Perhitungan geometri dunia nyata (dalam satuan kaki)
+        const tanT = Math.tan(thetaRad);
+        const sinT = Math.sin(thetaRad);
+        const cosT = Math.cos(thetaRad);
+
+        const xGroundDist = h / tanT;        // Jarak kaki tangga ke pagar
+        const totalWidth = w + xGroundDist;  // Total lebar horizontal (kaki tangga ke dinding)
+        const wallContactH = h + w * tanT;   // Tinggi titik sentuh tangga di dinding
+
+        const L1 = h / sinT;
+        const L2 = w / cosT;
+        const L = L1 + L2;
+
+        const { thetaOptDeg, lMin } = getOptimal(h, w);
+
+        // Auto-scaling agar tangga selalu muat rapi di dalam area gambar
+        // Beri ruang ekstra 8% horizontal dan 12% vertikal untuk label & atap gedung
+        const scaleX = AVAIL_W / (totalWidth * 1.06);
+        const scaleY = AVAIL_H / (wallContactH * 1.12);
+        const scale = Math.min(scaleX, scaleY);
+
+        // Fungsi konversi koordinat dunia -> koordinat SVG
+        // x dunia diukur ke kiri dari dinding (0 di dinding, positif ke kiri)
+        const toX = (distFromWall) => WALL_X - distFromWall * scale;
+        const toY = (heightFromGround) => GROUND_Y - heightFromGround * scale;
+
+        // Koordinat titik-titik kunci di SVG
+        const footX = toX(totalWidth);
+        const footY = GROUND_Y;
+
+        const fenceX = toX(w);
+        const fenceTopY = toY(h);
+
+        const wallTopY = toY(wallContactH);
+
+        // 1. Pagar
+        els.fenceLine.setAttribute('x1', fenceX);
+        els.fenceLine.setAttribute('y1', GROUND_Y);
+        els.fenceLine.setAttribute('x2', fenceX);
+        els.fenceLine.setAttribute('y2', fenceTopY);
+
+        // 2. Garis bantu putus-putus horizontal (dari puncak pagar ke dinding)
+        els.helperLine.setAttribute('x1', fenceX);
+        els.helperLine.setAttribute('y1', fenceTopY);
+        els.helperLine.setAttribute('x2', WALL_X);
+        els.helperLine.setAttribute('y2', fenceTopY);
+
+        // 3. Penanda sudut siku-siku (ukuran dinamis agar tetap proporsional)
+        const sqFence = Math.max(5, Math.min(11, h * scale * 0.28, w * scale * 0.25));
+        els.rightAngleFence.setAttribute(
+          'd',
+          `M ${fenceX + sqFence} ${GROUND_Y} L ${fenceX + sqFence} ${GROUND_Y - sqFence} L ${fenceX} ${GROUND_Y - sqFence}`
+        );
+
+        const sqWall = Math.max(5, Math.min(11, (wallContactH - h) * scale * 0.28, w * scale * 0.25));
+        els.rightAngleWall.setAttribute(
+          'd',
+          `M ${WALL_X - sqWall} ${fenceTopY} L ${WALL_X - sqWall} ${fenceTopY - sqWall} L ${WALL_X} ${fenceTopY - sqWall}`
+        );
+
+        // 4. Tangga & titik tumpu
+        els.ladderLine.setAttribute('x1', footX);
+        els.ladderLine.setAttribute('y1', footY);
+        els.ladderLine.setAttribute('x2', WALL_X);
+        els.ladderLine.setAttribute('y2', wallTopY);
+
+        els.dotGround.setAttribute('cx', footX);
+        els.dotGround.setAttribute('cy', footY);
+        els.dotFenceTop.setAttribute('cx', fenceX);
+        els.dotFenceTop.setAttribute('cy', fenceTopY);
+        els.dotWall.setAttribute('cx', WALL_X);
+        els.dotWall.setAttribute('cy', wallTopY);
+
+        // 5. Busur sudut theta di kaki tangga
+        const seg1Px = Math.hypot(fenceX - footX, fenceTopY - footY);
+        const arcR = Math.max(16, Math.min(40, seg1Px * 0.34, (fenceX - footX) * 0.65));
+        const arcEndX = footX + arcR * cosT;
+        const arcEndY = footY - arcR * sinT;
+        els.thetaArc.setAttribute(
+          'd',
+          `M ${footX + arcR} ${footY} A ${arcR} ${arcR} 0 0 0 ${arcEndX} ${arcEndY}`
+        );
+
+        // Label theta di tengah busur
+        const labelThetaR = arcR + 14;
+        els.labelTheta.setAttribute('x', footX + labelThetaR * Math.cos(thetaRad * 0.5));
+        els.labelTheta.setAttribute('y', footY - labelThetaR * Math.sin(thetaRad * 0.5));
+
+        // 6. Label h (di sebelah kanan pagar, di tengah tingginya)
+        const hLabelX = fenceX + 10;
+        const hLabelY = (GROUND_Y + fenceTopY) / 2;
+        els.labelH.setAttribute('x', hLabelX);
+        els.labelH.setAttribute('y', hLabelY);
+
+        // 7. Garis dimensi & label w (di bawah garis tanah)
+        const dimY = GROUND_Y + 18;
+        els.wDimLine.setAttribute('x1', fenceX);
+        els.wDimLine.setAttribute('y1', dimY);
+        els.wDimLine.setAttribute('x2', WALL_X);
+        els.wDimLine.setAttribute('y2', dimY);
+
+        els.wTickLeft.setAttribute('x1', fenceX);
+        els.wTickLeft.setAttribute('y1', dimY - 4);
+        els.wTickLeft.setAttribute('x2', fenceX);
+        els.wTickLeft.setAttribute('y2', dimY + 4);
+
+        els.wTickRight.setAttribute('x1', WALL_X);
+        els.wTickRight.setAttribute('y1', dimY - 4);
+        els.wTickRight.setAttribute('x2', WALL_X);
+        els.wTickRight.setAttribute('y2', dimY + 4);
+
+        els.labelW.setAttribute('x', (fenceX + WALL_X) / 2);
+        els.labelW.setAttribute('y', dimY + 6);
+
+        // 8. Label L1 & L2 (tegak lurus di atas masing-masing segmen tangga)
+        // Vektor normal ke atas-kiri tangga dalam koordinat SVG: (-sinT, -cosT)
+        const normalOffset = 18;
+        const nx = -sinT * normalOffset;
+        const ny = -cosT * normalOffset;
+
+        const mid1X = (footX + fenceX) / 2 + nx;
+        const mid1Y = (footY + fenceTopY) / 2 + ny;
+        els.labelL1.setAttribute('x', mid1X);
+        els.labelL1.setAttribute('y', mid1Y);
+
+        const mid2X = (fenceX + WALL_X) / 2 + nx;
+        const mid2Y = (fenceTopY + wallTopY) / 2 + ny;
+        els.labelL2.setAttribute('x', mid2X);
+        els.labelL2.setAttribute('y', mid2Y);
+
+        // Perbarui teks angka pada panel kontrol & informasi
+        valH.textContent = `${fmt(h, 1)} kaki`;
+        valW.textContent = `${fmt(w, 1)} kaki`;
+        valTheta.textContent = `${fmt(thetaDeg, 1)}°`;
+
+        outL.textContent = `${fmt(L, 2)} kaki`;
+        outL1.textContent = fmt(L1, 2);
+        outL2.textContent = fmt(L2, 2);
+        outLMin.textContent = `${fmt(lMin, 2)} kaki`;
+        outThetaOpt.textContent = `${fmt(thetaOptDeg, 1)}°`;
+
+        // Cek apakah sudut saat ini sangat dekat dengan sudut optimal
+        const isOptimal = Math.abs(thetaDeg - thetaOptDeg) < 0.35;
+        if (isOptimal) {
+          optimalBadge.classList.remove('opacity-0', 'scale-95');
+          optimalBadge.classList.add('opacity-100', 'scale-100');
+          currentLengthCard.classList.remove('bg-stone-50', 'border-stone-200/70');
+          currentLengthCard.classList.add('bg-accent-soft', 'border-accent-border');
+          outL.classList.remove('text-stone-900');
+          outL.classList.add('text-accent');
+        } else {
+          optimalBadge.classList.add('opacity-0', 'scale-95');
+          optimalBadge.classList.remove('opacity-100', 'scale-100');
+          currentLengthCard.classList.add('bg-stone-50', 'border-stone-200/70');
+          currentLengthCard.classList.remove('bg-accent-soft', 'border-accent-border');
+          outL.classList.add('text-stone-900');
+          outL.classList.remove('text-accent');
+        }
+      }
+
+      // Animasi halus menuju sudut optimal saat tombol ditekan
+      function animateToOptimal() {
+        if (animFrameId) {
+          cancelAnimationFrame(animFrameId);
+        }
+
+        const h = parseFloat(sliderH.value);
+        const w = parseFloat(sliderW.value);
+        const startTheta = parseFloat(sliderTheta.value);
+        const { thetaOptDeg } = getOptimal(h, w);
+
+        // Pastikan target tetap dalam rentang slider
+        const targetTheta = Math.max(
+          parseFloat(sliderTheta.min),
+          Math.min(parseFloat(sliderTheta.max), thetaOptDeg)
+        );
+
+        const duration = 500; // ms
+        const startTime = performance.now();
+
+        function step(now) {
+          const elapsed = now - startTime;
+          const progress = Math.min(1, elapsed / duration);
+          // Ease-out cubic agar gerakan terasa natural
+          const eased = 1 - Math.pow(1 - progress, 3);
+
+          const current = startTheta + (targetTheta - startTheta) * eased;
+          sliderTheta.value = current.toFixed(2);
+          render();
+
+          if (progress < 1) {
+            animFrameId = requestAnimationFrame(step);
+          } else {
+            sliderTheta.value = targetTheta.toFixed(1);
+            render();
+            animFrameId = null;
+          }
+        }
+
+        animFrameId = requestAnimationFrame(step);
+      }
+
+      // Hentikan animasi jika pengguna menggeser slider secara manual
+      function stopAnimation() {
+        if (animFrameId) {
+          cancelAnimationFrame(animFrameId);
+          animFrameId = null;
+        }
+      }
+
+      // Event listener
+      sliderH.addEventListener('input', () => { stopAnimation(); render(); });
+      sliderW.addEventListener('input', () => { stopAnimation(); render(); });
+      sliderTheta.addEventListener('input', () => { stopAnimation(); render(); });
+      btnOptimal.addEventListener('click', animateToOptimal);
+
+      // Render pertama kali
+      render();
+    })();
+  </script>
+</body>
+</html>
